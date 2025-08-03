@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Greeting Bingo Spanish to English </title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #fffaf0;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #startScreen, #endScreen {
+      margin-top: 40px;
+    }
+
+    #gameContainer {
+      display: none;
+    }
+
+    #bingoGrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      max-width: 700px;
+      margin: 20px auto;
+    }
+
+    .cell {
+      background-color: #e0e0e0;
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 14px;
+      padding: 10px;
+      cursor: pointer;
+      height: 80px;
+      transition: background-color 0.3s;
+      text-align: center;
+    }
+
+    .cell.correct {
+      background-color: #a6e6a6;
+      color: #000;
+      pointer-events: none;
+    }
+
+    #wordDisplay {
+      font-size: 20px;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    #bingoMessage {
+      font-size: 60px;
+      color: green;
+      margin-top: 30px;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 18px;
+      margin-top: 30px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div id="startScreen">
+  <h2>Greeting Bingo</h2>
+  <p>Click the correct English translation of the Spanish greeting shown above. Fill the entire board to win!</p>
+  <button onclick="startGame()">Start - Iniciar</button>
+</div>
+
+<div id="gameContainer">
+  <div id="wordDisplay">Loading...</div>
+  <div id="bingoGrid"></div>
+</div>
+
+<div id="endScreen" style="display:none;">
+  <div id="bingoMessage">🎉 B I N G O 🎉</div>
+  <button onclick="startGame()">🔁 Restart</button>
+</div>
+
+<script>
+  const greetingPairs = [
+    { en: "Hola", es: "Hello" },
+    { en: "¿Cómo está usted?" , es: "How are you? (formal)" },
+    { en: "¿Cómo estás?" , es: "How are you? (informal)" },
+    { en: "¿Y usted? (formal)", es: "And you? (formal)" },
+    { en: "¿Y tú?", es: "And you? (informal)" },
+    { en: "Tengo que irme. ", es: "I have to leave." },
+    { en: "Bien.", es: "Fine." },
+    { en: "Muy bien." , es: "Very well"  },
+    { en: "Gracias.", es: "Thank you." },
+    { en: "Más o menos/ regular", es: "So-so" },
+    { en: "No estoy muy bien.", es: "I am not okay." },
+    { en: "Estoy (muy) mal.", es: "I am (very) bad." },
+    { en: "No mucho.", es: "Not much." },
+    { en: "Lo siento.", es: "I’m sorry." },
+    { en: "Yo también.", es: "Me too." },
+    { en: "¿Cómo se llama?", es: "What is your name? (formal)" },
+    { en: "¿Cómo te llamas?", es: "What is your name? (informal)" },
+    { en: "Mi nombre es...", es: "My name is..." },
+    { en: "Me llamo...", es: "My name is...(I call myself)" },
+    { en: "Mucho gusto.", es: "Glad to meet you." },
+    { en: "Igualmente.", es: "You as well." },
+    { en: "Encantado/Encantada.", es: "Pleased to meet you." },
+    { en: "Buenos días.", es: "Good morning." },
+    { en: "Buenas tardes.", es: "Good afternoon." },
+    { en: "Buenas noches.", es: "Good evening / Good night." }
+  ];
+
+  let selected = [];
+  let currentWord = null;
+  let confettiAnimationId = null;
+
+  function startGame() {
+    if (confettiAnimationId) {
+      cancelAnimationFrame(confettiAnimationId);
+      confettiAnimationId = null;
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    selected = [];
+    currentWord = null;
+    document.getElementById("startScreen").style.display = "none";
+    document.getElementById("endScreen").style.display = "none";
+    document.getElementById("gameContainer").style.display = "block";
+    renderGrid();
+    nextWord();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById("bingoGrid");
+    grid.innerHTML = "";
+
+    greetingPairs.forEach((pair, index) => {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.textContent = pair.es;
+      cell.dataset.index = index;
+      cell.onclick = () => handleClick(cell, pair);
+      grid.appendChild(cell);
+    });
+  }
+
+  function nextWord() {
+    const remaining = greetingPairs.filter((_, i) => !selected.includes(i));
+    if (remaining.length === 0) {
+      showBingo();
+      return;
+    }
+
+    const available = greetingPairs
+      .map((p, i) => ({ ...p, index: i }))
+      .filter(p => !selected.includes(p.index));
+
+    const next = available[Math.floor(Math.random() * available.length)];
+    currentWord = next;
+    document.getElementById("wordDisplay").textContent = currentWord.en;
+  }
+
+  function handleClick(cell, pair) {
+    if (!currentWord || cell.classList.contains("correct")) return;
+
+    if (pair.es === currentWord.es) {
+      cell.classList.add("correct");
+      selected.push(parseInt(cell.dataset.index));
+      nextWord();
+    }
+  }
+
+  function showBingo() {
+    document.getElementById("gameContainer").style.display = "none";
+    document.getElementById("endScreen").style.display = "block";
+    launchConfetti();
+  }
+
+  function launchConfetti() {
+    const canvas = document.getElementById("confettiCanvas");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext("2d");
+    const pieces = Array.from({ length: 150 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      size: Math.random() * 8 + 4,
+      speed: Math.random() * 3 + 2,
+      color: `hsl(${Math.random() * 360}, 100%, 60%)`
+    }));
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of pieces) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+        p.y += p.speed;
+        if (p.y > canvas.height) {
+          p.y = -10;
+          p.x = Math.random() * canvas.width;
+        }
+      }
+      confettiAnimationId = requestAnimationFrame(draw);
+    }
+
+    draw();
+  }
+</script>
+</body>
+</html>
